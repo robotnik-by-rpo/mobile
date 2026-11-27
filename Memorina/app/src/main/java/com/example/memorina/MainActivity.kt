@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
@@ -12,17 +13,23 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
 
     private val faceImages = listOf(
-        R.drawable.squarecat,
-        R.drawable.squarecat,
-        R.drawable.squarecat,
-        R.drawable.squarecat,
-        R.drawable.squarecat,
-        R.drawable.squarecat,
-        R.drawable.squarecat,
-        R.drawable.squarecat
+        R.drawable.cat1,
+        R.drawable.cat2,
+        R.drawable.cat3,
+        R.drawable.cat4,
+        R.drawable.cat5,
+        R.drawable.cat6,
+        R.drawable.cat7,
+        R.drawable.cat8
     )
 
-    private val backImage = R.drawable.opencat
+    private val backImage = R.drawable.squarecat
+
+    private var firstCard: ImageView? = null
+    private var secondCard: ImageView? = null
+    private var isBusy = false
+    private var matchedPairs = 0
+    private val totalPairs = 8
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,24 +84,60 @@ class MainActivity : AppCompatActivity() {
         }
 
         rows.forEach { layout.addView(it) }
-
         setContentView(layout)
     }
 
-    private suspend fun flipCard(view: View) {
+    private val cardClickListener = View.OnClickListener { view ->
+        if (isBusy) return@OnClickListener
+
         val imageView = view as ImageView
-        val faceRes = imageView.tag as Int
 
-        imageView.setImageResource(faceRes)
+        if (imageView.visibility != View.VISIBLE) return@OnClickListener
+        if (imageView == firstCard) return@OnClickListener
 
-        delay(1000)
+        imageView.setImageResource(imageView.tag as Int)
 
-        imageView.setImageResource(backImage)
+        when {
+            firstCard == null -> {
+                firstCard = imageView
+            }
+            secondCard == null -> {
+                secondCard = imageView
+                isBusy = true
+                checkMatch()
+            }
+        }
     }
 
-    private val cardClickListener = View.OnClickListener { view ->
+    private fun checkMatch() {
+        val first = firstCard ?: return
+        val second = secondCard ?: return
+
         lifecycleScope.launch {
-            flipCard(view)
+            if (first.tag == second.tag) {
+                delay(400)
+                first.visibility = View.INVISIBLE
+                second.visibility = View.INVISIBLE
+                first.isClickable = false
+                second.isClickable = false
+
+                matchedPairs++
+                if (matchedPairs == totalPairs) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Вы выиграли!",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } else {
+                delay(1000)
+                first.setImageResource(backImage)
+                second.setImageResource(backImage)
+            }
+
+            firstCard = null
+            secondCard = null
+            isBusy = false
         }
     }
 }
